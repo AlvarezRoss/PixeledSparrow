@@ -54,6 +54,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int arc, char **argv)
     SetEntities(*state);
     InitEntities(*state);
     InitAnimations(*state);
+    InitGameItems(*state);
     InitInventory(*state,*state->graphics.get());
     state->map = std::make_unique<Map>();
     if (InitMap(*state->map,*state) != 0)
@@ -61,9 +62,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int arc, char **argv)
         SDL_Log("Could not init map: %s",SDL_GetError());
         return SDL_APP_FAILURE;
     }
-    SetInventoryItemsNone(state->inventory);
-    InitGameItems(*state);
+    //SetInventoryItemsNone(state->inventory);
     AddInitialItems(*state);
+    InitCraftingRecepies(*state);
     *appstate = state.release();
     return SDL_APP_CONTINUE;
 }
@@ -95,22 +96,30 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 {
     AppState *state = (AppState*)appstate;
     state->event = event;
+    Entity* player = &state->entities[state->playerIndex];
     switch (event->type)
     {
     case SDL_EVENT_QUIT:
         return SDL_APP_SUCCESS;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         state->mouseButton = event->button.button;
-        if (state->inventory.open) ProcessInventory(*state,state->inventory,*event);
+        if (player->playerMenuState == MENU_INVENTORY) ProcessInventory(*state,state->inventory,*event);
+        else if (player->playerMenuState == MENU_CRAFTING) CraftingHandler(*state,*event);
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         state->mouseButton = 0;
-        if (state->inventory.itemToRemove != nullptr) RemoveItemFromInventory(state->inventory.itemToRemove,1,state->inventory,*state->renderer);
+        if (state->inventory.itemToRemove != nullptr) // Pending: Move this logic to its own function
+        {
+            RemoveItemFromInventory(state->inventory.itemToRemove,state->inventory.countToRemove,state->inventory,*state->renderer);
+            state->inventory.itemToRemove = nullptr;
+            state->inventory.countToRemove = 0;
+        }
+        if (player->playerMenuState == MENU_CRAFTING) ResetCraftingButtonState(*state);
         break;
     case SDL_EVENT_WINDOW_RESIZED:
         break;
     case SDL_EVENT_KEY_DOWN:
-        if (event->button.button == SDL_SCANCODE_I) UpdateInventoryState(*state,*event);
+        if (event->button.button == SDL_SCANCODE_I || event->button.button == SDL_SCANCODE_C) UpdateMenuState(*state,*event);
         UpdateItemSelector(state->inventory);
         break;
     default:
@@ -143,6 +152,8 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
 
 void Render(AppState& appState)
 {
+    Entity* player = &appState.entities[appState.playerIndex]; // gets player handel
+    if (player == nullptr) return;
     if (!SDL_RenderClear(appState.renderer)) // Clears renderer
     {
         SDL_Log("Could not clear renderer: %s",SDL_GetError());
@@ -153,7 +164,8 @@ void Render(AppState& appState)
     RenderItemSelector(appState);
     RenderItemSlots(appState,appState.inventory);
     if (appState.inventory.itemInUse != nullptr && appState.inventory.itemInUse->itemType == STRUCTURE) RenderItemInMap(appState,appState.entities[appState.playerIndex],*appState.inventory.itemInUse);
-    if (appState.inventory.open) RenderInventoryWindow(appState,appState.inventory);
+    if (player->playerMenuState == MENU_INVENTORY) RenderInventoryWindow(appState,appState.inventory);
+    if (player->playerMenuState == MENU_CRAFTING) RenderCraftingMenu(appState);
     float drawX = 0.0f;
     float drawY = 0.0f;
     for (int i = 0; i < MAX_ENTITIES; i++)
