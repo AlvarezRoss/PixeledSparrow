@@ -8,7 +8,8 @@
 - Implement farming - 50%
 - Change Cursor - Done.
 - Harvest Resources.
-- Make animated trees.
+- Make animated trees. - Done
+- Crafting System - 50%
 - Handle collisions.
 - Update tiles based on player action.
 - Implement animals.
