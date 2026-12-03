@@ -8,8 +8,7 @@ void InitInventory(AppState& appState, Graphics& graphics)
     appState.inventory.itemSelectionTexture = graphics.itemSelector;
     appState.inventory.inventoryTexture = graphics.inventoryUi;
     appState.inventory.itemSlotTexture = graphics.inventorySlot;
-    appState.inventory.open = false;
-    appState.inventory.textFont = TTF_OpenFont("build/Roboto-Medium.ttf",12.0f);
+    appState.inventory.textFont = graphics.textFont;
 }
 
 void RenderItemSelector(AppState& appState)
@@ -43,7 +42,7 @@ void RenderItemSlots(AppState& appState, Inventory& inventory)
         SDL_FRect src = {ITEM_SLOT_X,ITEM_SLOT_Y,ITEM_SLOT_WIDTH,ITEM_SLOT_HEIGHT};
         if (inventory.selectedItemIndex == count)
         {
-            src.x = ITEM_SLOT_X + ITEM_SLOT_WIDTH*2 + SELECTED_BUTTON_OFFSET;
+            src.x = ITEM_SLOT_X + ITEM_SLOT_WIDTH*SECOND_ITEM_SLOT_POSITION + SELECTED_BUTTON_OFFSET;
         }
 
         inventory.itemSelectorSlots[count].worldX = appState.uiX + INVENTORY_OFFSET + ITEM_SLOT_WIDTH * count;
@@ -71,46 +70,19 @@ void RenderInventoryWindow(AppState& appState, Inventory& inventory)
 {
     SDL_FRect src = {ITEM_SLOT_X,ITEM_SLOT_Y,ITEM_SLOT_WIDTH,ITEM_SLOT_HEIGHT};
     int slotCounter = 0;
-    float initPosition = appState.entities[appState.playerIndex].x - INVENTORY_SCREEN_OFFSET;
-    float initYPosition = appState.entities[appState.playerIndex].y - appState.graphics->inventorySlot->h;
-    if (initPosition < 0) 
-    {
-        const int Correction = 200; // used to reduce the inventory offset
-        initPosition = appState.entities[appState.playerIndex].x + INVENTORY_SCREEN_OFFSET - Correction;
-    }
-    if (initYPosition < 0) initYPosition = appState.entities[appState.playerIndex].y;
+    Vector2 initPosition = GetItemWindowPosition(appState);
+    if (initPosition.x < 0) return;
     for (int y = 0; y < INVENTORY_ROWS; y++)
     {
         for (int x = 0; x < INVENTORY_COLUMNS; x++)
         {
             if (slotCounter > 25) return;
-            inventory.inventorySlots[slotCounter].worldX = initPosition + ITEM_SLOT_WIDTH * x;
-            inventory.inventorySlots[slotCounter].worldY = initYPosition + ITEM_SLOT_HEIGHT * y;
-            WorldToScreen(appState.camera,inventory.inventorySlots[slotCounter].worldX,inventory.inventorySlots[slotCounter].worldY,
-                        inventory.inventorySlots[slotCounter].drawX,inventory.inventorySlots[slotCounter].drawY);
-
-            inventory.inventorySlots[slotCounter].dest = {inventory.inventorySlots[slotCounter].drawX,inventory.inventorySlots[slotCounter].drawY,
-                                                        ITEM_SLOT_WIDTH,ITEM_SLOT_HEIGHT};
-            
-            
-            SDL_RenderTexture(appState.renderer,appState.graphics->inventorySlot,&src,&inventory.inventorySlots[slotCounter].dest);
-            
+            RenderMenuSlot(appState,inventory.inventorySlots[slotCounter],x,y,initPosition,src,*appState.graphics->inventorySlot);
             if (inventory.inventorySlots[slotCounter].item != nullptr)
                 RenderInventoryItems(appState,inventory.inventorySlots[slotCounter].dest,inventory.inventorySlots[slotCounter].item,inventory.inventorySlots[slotCounter]);
             ++slotCounter;
         }
     }
-}
-
-void UpdateInventoryState(AppState& appState, SDL_Event& event)
-{
-    
-    if (event.key.repeat) return;
-    const bool* keyStates = SDL_GetKeyboardState(nullptr);
-    if (keyStates == nullptr) return; 
-    if (keyStates[SDL_SCANCODE_I]) appState.inventory.open = !appState.inventory.open;
-    
-    
 }
 
 void ProcessInventory(AppState& appState, Inventory& inventory, SDL_Event& event)
@@ -151,7 +123,7 @@ void HandleInventorySelection(Inventory& inventory, InventorySlot& slot, SDL_Ren
     inventory.srcSlot->item = nullptr;
     slot.item = inventory.selectedItem;
     inventory.selectedItem = nullptr;
-    UpdateItemSlotText(renderer,inventory,slot,*slot.item);
+    UpdateItemSlotText(renderer,*inventory.textFont,slot,*slot.item,0);
 }
 void RenderInventoryItems(AppState& appState, SDL_FRect& drawRectangle, Item* item, InventorySlot& itemSlot)
 {
@@ -164,19 +136,9 @@ void RenderInventoryItems(AppState& appState, SDL_FRect& drawRectangle, Item* it
     {
         SDL_Log("Could not render item texture: %s \n",SDL_GetError());
     }
-    if (item->count > 1)
-    {
-        SDL_FRect textRectangle = {
-            drawRectangle.x + itemSlot.textTexture->w/2.0f,
-            drawRectangle.y + itemSlot.textTexture->h/2.0f,
-            (float)itemSlot.textSurface->w,
-            (float)itemSlot.textSurface->h
-        };
-        if (!SDL_RenderTexture(appState.renderer,itemSlot.textTexture,nullptr,&textRectangle))
-        {
-            SDL_Log("Could not render itemSlot Text");
-        }
-    }
+    
+    if (item->count > 1) RenderItemCount(itemSlot,item->count,*appState.renderer,drawRectangle);
+  
     return;
 }
 
@@ -202,35 +164,40 @@ void AddInitialItems(AppState& appState)
 {
     for (int i = 0; i < GAME_ITEMS ; i++)
     {
-        AddItemToInventory(static_cast<ITEM>(i),1,appState.inventory,appState);
+        AddItemToInventoryHandler(&appState.gameItems[i],1,appState.inventory,appState);
     }
 }
-void AddItemToInventory(ITEM item, int quantity, Inventory& inventory,AppState& appState)
+void AddItemToInventoryHandler(Item *item, int count, Inventory& inventory,AppState& appState)
 {
-    int invetorySize = inventory.items.size();
-    for (int i = 0; i < invetorySize ; i++)
+    if (item == nullptr) return;
+    InventorySlot* slot = GetInventorySlot(inventory,item);
+    if (slot == nullptr)
     {
-        if (inventory.items[i].name == item) 
-        {
-            InventorySlot* itemSlot = GetInventorySlot(inventory,&inventory.items[i]);
-            if (itemSlot == nullptr) return;
-            inventory.items[i].count += quantity;
-            UpdateItemSlotText(*appState.renderer,inventory,*itemSlot,inventory.items[i]);
-            return;
-        }
+        AddNewItemToInventory(item,inventory,*appState.renderer,count,*appState.graphics->textFont);
+        return;
     }
-
-    int inventorySize = appState.inventory.inventorySlots.size();
-    if (appState.inventory.currentSlot >= inventorySize) return;
-
-    SetItemData(appState.inventory.items[appState.inventory.currentSlot],item,appState);
-    appState.inventory.inventorySlots[appState.inventory.currentSlot].item = &appState.inventory.items[appState.inventory.currentSlot];
-    // TESTING THE TEXT RENDERING REMBER TO REMOVE!!!!!
-    appState.inventory.inventorySlots[appState.inventory.currentSlot].item->count = 3;
-    UpdateItemSlotText(*appState.renderer,inventory,appState.inventory.inventorySlots[appState.inventory.currentSlot],appState.inventory.items[appState.inventory.currentSlot]);
-    appState.inventory.currentSlot ++;
+    AddExistingItemToInventory(*slot->item,inventory,*appState.renderer,*slot,count,*appState.graphics->textFont);
+    return;
 }
 
+void AddNewItemToInventory(Item *item, Inventory& inventory, SDL_Renderer& renderer, int count, TTF_Font& font)
+{
+    if (item == nullptr) return;
+    inventory.items[inventory.currentSlot] = *item;
+    inventory.items[inventory.currentSlot].count = count;
+    InventorySlot* freeSlot = GetFreeInventorySlot(inventory);
+    if (freeSlot == nullptr) return;
+    freeSlot->item = &inventory.items[inventory.currentSlot];
+    UpdateItemSlotText(renderer,font,*freeSlot,*item,count);
+    inventory.currentSlot++;
+}
+
+void AddExistingItemToInventory(Item& item, Inventory& inventory, SDL_Renderer& renderer, InventorySlot& slot, int count, TTF_Font& font)
+{
+    item.count += count;
+    UpdateItemSlotText(renderer,font,slot,item,0);
+    
+}
 void SetInventoryItemsNone(Inventory& inventory)
 {
     int size = inventory.items.size();
@@ -238,21 +205,6 @@ void SetInventoryItemsNone(Inventory& inventory)
     {
         inventory.items[i].name = ITEM_NONE;
     }
-}
-
-void UpdateItemSlotText(SDL_Renderer& renderer, Inventory& inventory, InventorySlot& slot, Item& item)
-{
-    slot.text = "x"+ std::to_string(item.count);
-    if (slot.textSurface != nullptr)
-    {
-        SDL_DestroySurface(slot.textSurface);
-    } 
-    slot.textSurface = TTF_RenderText_Blended(inventory.textFont,slot.text.c_str(),slot.text.length(),SDL_Color{0,0,0,255});
-    if (slot.textTexture != nullptr)
-    {
-        SDL_DestroyTexture(slot.textTexture);
-    } 
-    slot.textTexture = SDL_CreateTextureFromSurface(&renderer,slot.textSurface);
 }
 
 // Function return the item slot ptr to enable updating its text surface and texture
@@ -263,38 +215,57 @@ InventorySlot* GetInventorySlot(Inventory& inventory, Item* item)
     int itemSelectorCount = inventory.itemSelectorSlots.size();
     for (int i = 0 ; i < inventorySlotCount; i++)
     {
-        if (inventory.inventorySlots[i].item == item) return &inventory.inventorySlots[i]; 
+        if (inventory.inventorySlots[i].item == nullptr) continue;
+        if (inventory.inventorySlots[i].item->name == item->name) return &inventory.inventorySlots[i]; 
     }
     for (int i = 0 ; i < itemSelectorCount ; i++)
     {
-        if (inventory.itemSelectorSlots[i].item == item) return &inventory.itemSelectorSlots[i];
+        if (inventory.itemSelectorSlots[i].item == nullptr) continue;
+        if (inventory.itemSelectorSlots[i].item->name == item->name) return &inventory.itemSelectorSlots[i];
     }
     return nullptr;
 }
 
 void RemoveItemFromInventory(Item* item, int quantity, Inventory& inventory, SDL_Renderer& renderer)
 {
-    if (item == nullptr) return;
-    int inventorySize = inventory.items.size();
-    for (int i = 0; i < inventorySize; i++)
-    {
-        if (&inventory.items[i] == item)
-        {
-            inventory.items[i].count -= quantity;
-            break;
-        }
-    }
-
     InventorySlot* slot = GetInventorySlot(inventory,item); // function alreadty checks for nullptr
     if (slot == nullptr) return;
-    
-    if (item->count > 0)
+
+    slot->item->count -= quantity;
+    if (slot->item->count < 1)
     {
-        UpdateItemSlotText(renderer,inventory,*slot,*item);
+        slot->item = nullptr;
         return;
     }
     
-    slot->item = nullptr;
-    item = nullptr; // resets the item pointer so it can be refreshed
+    UpdateItemSlotText(renderer,*inventory.textFont,*slot,*slot->item,0);
+}
+// This function returs a item ptr to the crafting system so that it can set it be deleted on the event handler SDL callback
+Item* CheckEnoughItems(Inventory& inventory, Item& item, int count)
+{
+    InventorySlot* slot = GetInventorySlot(inventory,&item);
+    if (slot == nullptr) return nullptr;
+    if (slot->item == nullptr) return nullptr;
+    if (slot->item->count < count) return nullptr;
 
+    return slot->item;
+}
+
+InventorySlot* GetFreeInventorySlot(Inventory& inventory)
+{
+    int inventorySize = inventory.inventorySlots.size();
+
+    for (int i = 0; i < inventorySize; i++)
+    {
+        if (inventory.inventorySlots[i].item == nullptr) return &inventory.inventorySlots[i];
+    }
+
+    inventorySize = inventory.itemSelectorSlots.size();
+
+    for (int i = 0 ; i < inventorySize; i++)
+    {
+        if(inventory.itemSelectorSlots[i].item == nullptr) return &inventory.itemSelectorSlots[i];
+    }
+    
+    return nullptr;
 }

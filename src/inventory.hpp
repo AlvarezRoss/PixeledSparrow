@@ -8,6 +8,8 @@
 #define ITEM_SLOT_Y 93
 #define ITEM_SLOT_WIDTH 44
 #define ITEM_SLOT_HEIGHT 52
+#define SECOND_ITEM_SLOT_POSITION 2
+#define FIRST_ITEM_SLOT_POSITION 1
 #define INVENTORY_TOP_TO_BUTTONS 30
 #define INVENTORY_OFFSET 20
 #define INVENTORY_X 137
@@ -25,6 +27,13 @@ enum ItemSlotState
     ITEM_SLOT_SELECTED,
     ITEM_SLOT_UNSELECTED,
     ITEM_SLOT_EMPTY
+};
+
+enum InventoryState
+{
+    INVENTORY_CLOSED,
+    INVENTORY_OPENED,
+    INVENTORY_CRAFT_MENU
 };
 
 struct InventorySlot
@@ -59,6 +68,9 @@ struct Inventory
     InventorySlot *destSlot = nullptr;
     int currentSlot = 0;
     Item *itemToRemove = nullptr; // This pointer is necessary to keep track of the item that needs to be deleted as it will be handled in the app event function to prevent multiple deletes as it only runs once per event
+    Item *itemToAdd = nullptr;
+    int countToRemove = 0;
+    int countToAdd = 0;
 };
 
 // Forward declaration
@@ -71,14 +83,16 @@ void InitInventory(AppState& appState, Graphics& graphics);
 void RenderItemSelector(AppState& appState);
 void RenderItemSlots(AppState& appState, Inventory& inventory);
 void RenderInventoryWindow(AppState& appState, Inventory& inventory);
-void UpdateInventoryState(AppState& appState, SDL_Event& event);
 void ProcessInventory(AppState& appState, Inventory& inventory, SDL_Event& event);
 void HandleInventorySelection(Inventory& inventory, InventorySlot& slot, SDL_Renderer& renderer);
 void RenderInventoryItems(AppState& appState, SDL_FRect& drawRectangle, Item* item, InventorySlot& itemSlot);
 void UpdateItemSelector(Inventory& inventory);
-void AddItemToInventory(ITEM item, int quantity, Inventory& inventory, AppState& appState);
+void AddItemToInventoryHandler(Item *item, int count, Inventory& inventory, AppState& appState);
+void AddNewItemToInventory(Item *item, Inventory& inventory, SDL_Renderer& renderer, int count, TTF_Font& font);
+void AddExistingItemToInventory(Item& item, Inventory& inventory, SDL_Renderer& renderer, InventorySlot& slot, int count, TTF_Font& font);
 void RemoveItemFromInventory(Item *item, int quantity, Inventory& inventory, SDL_Renderer& renderer);
 void AddInitialItems(AppState& appState);
 void SetInventoryItemsNone(Inventory& inventory);
-void UpdateItemSlotText(SDL_Renderer& renderer, Inventory& inventory, InventorySlot& slot, Item& item);
 InventorySlot* GetInventorySlot(Inventory& inventory, Item* item);
+Item* CheckEnoughItems(Inventory& inventory, Item& item, int count);
+InventorySlot* GetFreeInventorySlot(Inventory& inventory);
