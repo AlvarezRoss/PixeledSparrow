@@ -55,7 +55,12 @@ struct Item
 };
 
 struct AppState;
+struct InventorySlot;
+struct Inventory;
 
 void InitItem(AppState& appState, Item& item, ITEM itemName);
 void InitGameItems(AppState& appState);
 void SetItemData(Item& item,ITEM itemName, AppState& appState);
+void RenderItemCount(InventorySlot& slot, int count, SDL_Renderer& renderer, SDL_FRect dest);
+void UpdateItemSlotText(SDL_Renderer& renderer, TTF_Font& font, InventorySlot& slot, Item& item, int count);
+Item* GetItemByName(ITEM name, AppState& appState);
