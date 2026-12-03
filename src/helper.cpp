@@ -1,6 +1,7 @@
 
 #include "helper.hpp"
 #include "map.hpp"
+#include "inventory.hpp"
 
 // The program will quit if this function reutnrs -1
 int InitGraphics(AppState& appState)
@@ -26,6 +27,8 @@ int InitGraphics(AppState& appState)
     appState.graphics->bigTreeTexture = IMG_LoadTexture(appState.renderer, "assets/spr_deco_tree_01_strip4.png");
     if (appState.graphics->bigTreeTexture == nullptr) return -1;
     appState.cursor.texture = appState.graphics->mapTexture; // Cursor is in map texture - Shared resource // Could use shared ptr rather than raw pointers
+    appState.graphics->textFont = TTF_OpenFont("build/Roboto-Medium.ttf",12.0f);
+    if (appState.graphics->textFont == nullptr) return -1;
     return 0;
 }
 
@@ -204,6 +207,7 @@ void InputHandler(AppState& appState, Entity& player, Inventory& inventory)
 
 void HandlePlayerAction(Inventory& inventory, Entity& player)
 {
+    if (player.playerMenuState != MENU_NONE) return;
     if (inventory.itemInUse == nullptr) return;
     if (inventory.open) return;
     switch (inventory.itemInUse->name)
@@ -225,7 +229,7 @@ void HandlePlayerAction(Inventory& inventory, Entity& player)
 void PlaceItem (Map& map, Entity& player, Inventory& inventory)
 {
     if (inventory.itemInUse == nullptr) return;
-    int result = -1; // Used to check the result of the placement function call and if succesfull (0) it removes the item from the inventory
+    int result = - 1; // Used to check the result of the placement function call and if succesfull (0) it removes the item from the inventory
     switch (inventory.itemInUse->itemType)
     {
     case STRUCTURE:
@@ -237,6 +241,69 @@ void PlaceItem (Map& map, Entity& player, Inventory& inventory)
     default:
         break;
     }
+    
+    if (result == 0)
+    {
+        inventory.itemToRemove = inventory.itemInUse;
+        inventory.countToRemove = 1;
+    }
+}
 
-    if (result == 0) inventory.itemToRemove = inventory.itemInUse;
+Vector2 GetItemWindowPosition(AppState& appState)
+{
+    Entity* player = &appState.entities[appState.playerIndex];
+    if (player == nullptr) return {-1,-1};
+
+    Vector2 InitialPosition = {
+                player->x - INVENTORY_SCREEN_OFFSET,
+                player->y - appState.graphics->inventorySlot->h
+    };
+
+    if (InitialPosition.x < 0)
+    {
+        const int correction = 200;
+        InitialPosition.x = player->x + INVENTORY_SCREEN_OFFSET - correction;
+    }
+    if (InitialPosition.y < 0) InitialPosition.y = player->y;
+
+    return InitialPosition;
+}
+void UpdateMenuState(AppState& appState, SDL_Event& event)
+{
+    Entity* player = &appState.entities[appState.playerIndex];
+    if (player == nullptr) return;
+    if (event.key.repeat) return;
+    const bool* keyStates = SDL_GetKeyboardState(nullptr);
+    if (keyStates == nullptr) return; 
+    
+    switch (event.button.button)
+    {
+    case SDL_SCANCODE_I:
+        if (player->playerMenuState == MENU_NONE) player->playerMenuState = MENU_INVENTORY;
+        else if (player->playerMenuState == MENU_INVENTORY) player->playerMenuState = MENU_NONE;
+        break;
+    case SDL_SCANCODE_C:
+        if (player->playerMenuState == MENU_NONE) player->playerMenuState = MENU_CRAFTING;
+        else if (player->playerMenuState == MENU_CRAFTING) player->playerMenuState = MENU_NONE;
+        break;
+    default:
+        break;
+    } 
+}
+// The texture is not exaactly needed but maybe in the future I will want to change the actual texture of a button so it stays there :)
+void RenderMenuSlot(AppState& appState, InventorySlot& slot, int x, int y, Vector2& initialPosition, SDL_FRect& src, SDL_Texture& texture)
+{
+    slot.worldX = initialPosition.x + ITEM_SLOT_WIDTH * x;
+    slot.worldY = initialPosition.y + ITEM_SLOT_HEIGHT * y;
+    
+    WorldToScreen(appState.camera,slot.worldX,slot.worldY,slot.drawX,slot.drawY);
+
+    slot.dest = {
+        slot.drawX,
+        slot.drawY,
+        ITEM_SLOT_WIDTH,
+        ITEM_SLOT_HEIGHT
+    };
+
+    SDL_RenderTexture(appState.renderer,&texture,&src,&slot.dest);
 }

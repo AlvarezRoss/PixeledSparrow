@@ -10,6 +10,7 @@
 #include <string>
 #include "inventory.hpp"
 #include "items.hpp"
+#include "crafting.hpp"
 
 #define MAX_ENTITIES 255
 #define SPRITE_SIZE 16
@@ -117,6 +118,7 @@ struct Graphics
     SDL_Texture *cursorTexture;
     SDL_Texture *smallTreeTexture;
     SDL_Texture *bigTreeTexture;
+    TTF_Font* textFont = nullptr;
 };
 struct Animation
 {
@@ -146,6 +148,13 @@ struct Cursor
     Vector2 position;
     SDL_Texture *texture; // Non-Owning -- see graphics struct
 };
+
+enum PLAYER_MENU
+{
+    MENU_INVENTORY,
+    MENU_CRAFTING,
+    MENU_NONE
+};
 struct Entity
 {
     Animation* currentAnimation = nullptr;
@@ -153,6 +162,7 @@ struct Entity
     CHARACTER_ANIMATION_ROW characterAnimationRow; //Only used for humanoids
     ENTITY_TYPE entityType;
     ENTITY_STATE entityState;
+    PLAYER_MENU playerMenuState = MENU_NONE; // Just for the player
     SDL_Texture* entityTexture;
     PLAYER_DIRECTION playerDirection;
     Vector2 tilemapIndex;
@@ -183,6 +193,7 @@ struct AppState
     std::unique_ptr<Animation> characterAnimation;
     std::array<Entity,MAX_ENTITIES> entities{};
     std::array<Item,GAME_ITEMS> gameItems{};
+    std::array<CraftingRecepy,GAME_RECEPIES> craftingRecepies{};
     int currentItemIndex = 0;
     SDL_Event* event;
     std::unique_ptr<Map> map;
@@ -212,3 +223,6 @@ void HandlePlayerAction(Inventory& inventory, Entity& player);
 void InputHandler(AppState& appState, Entity& player, Inventory& inventory);
 void RenderCursor(SDL_Renderer& renderer, Cursor& cursor, Map& map, Camera& camera);
 void PlaceItem (Map& map, Entity& player, Inventory& inventory);
+Vector2 GetItemWindowPosition(AppState& appState);
+void UpdateMenuState(AppState& appState, SDL_Event& event);
+void RenderMenuSlot(AppState& appState, InventorySlot& slot, int x, int y, Vector2& initialPosition, SDL_FRect& src, SDL_Texture& texture);
