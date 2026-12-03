@@ -191,13 +191,13 @@ void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera)
 
 void DrawMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera)
 {
-    const SDL_FRect src = {0.0f,0.0f,object.animationData.frameWidth,object.texture->h};
+    const SDL_FRect src = {0.0f,0.0f,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.texture->h)};
     float worldX = static_cast<float>(object.originIndex.x * TILE_SIZE);
     float worldY = static_cast<float>(object.originIndex.y * TILE_SIZE);
     float drawX;
     float drawY;
     WorldToScreen(camera,worldX,worldY,drawX,drawY);
-    const SDL_FRect dest = {drawX,drawY,object.animationData.frameWidth,object.texture->h};
+    const SDL_FRect dest = {drawX,drawY,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.texture->h)};
 
     if (!SDL_RenderTexture(&renderer,object.texture,&src,&dest))
     {
@@ -436,8 +436,7 @@ int HandleFencePlacement(Map& map, Item& item, int x, int y)
         return -1;
     }
 
-    return -1;
-    
+    return 0;
 }
 
 bool IsFence(Map& map, int x, int y)
@@ -557,7 +556,9 @@ void HandleChop(Map& map, Entity& player, AppState& appState)
     if (target->Hp <= 0) 
     {
         target->state = MAP_OBJECT_STATE_DESTROYED;
-        AddItemToInventory(ITEM_WOOD,1,*player.inventory,appState);
+        Item* item = GetItemByName(ITEM_WOOD,appState);
+        if (item == nullptr) return;
+        AddItemToInventoryHandler(item,5,*player.inventory,appState);
         MapObjectCleanUpHandler(map,DECORATION_LAYER,target->mapIndex.x,target->mapIndex.y,target->type);
         return;
     }
