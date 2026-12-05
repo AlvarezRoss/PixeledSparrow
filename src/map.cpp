@@ -605,3 +605,13 @@ MapObject* GetMapObject(Map& map, int x, int y)
 
     return nullptr;
 }
+
+Vector2 GetTileMapPosition(AppState& appState, int tileIndex)
+{
+    Vector2 tile = {
+        static_cast<float>(tileIndex % appState.map->numberOfColumns * TILE_SIZE),
+        static_cast<float>(tileIndex / appState.map->numberOfColumns * TILE_SIZE)
+    };
+
+    return tile;
+}

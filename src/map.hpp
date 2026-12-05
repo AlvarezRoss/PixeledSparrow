@@ -127,3 +127,4 @@ void DrawMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera);
 void AnimateMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera);
 void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera);
 MapObject* GetMapObject(Map& map, int x, int y);
+Vector2 GetTileMapPosition(AppState& appState, int tileIndex);
