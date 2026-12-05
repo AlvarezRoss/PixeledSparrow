@@ -108,12 +108,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         state->mouseButton = 0;
-        if (state->inventory.itemToRemove != nullptr) // Pending: Move this logic to its own function
-        {
-            RemoveItemFromInventory(state->inventory.itemToRemove,state->inventory.countToRemove,state->inventory,*state->renderer);
-            state->inventory.itemToRemove = nullptr;
-            state->inventory.countToRemove = 0;
-        }
+        RemoveItemsFromInventoryHandler(state->inventory,*state->renderer);
         if (player->playerMenuState == MENU_CRAFTING) ResetCraftingButtonState(*state);
         break;
     case SDL_EVENT_WINDOW_RESIZED:
