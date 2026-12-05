@@ -124,7 +124,7 @@ void SetMapObject(Map& map, int x, int y, int layer, Graphics& graphics)
         ++map.objectArrayCount;
         break;
     }
-    map.map[layer][y][x] = 0; // Sets the layer to 0 to prevent double finds in the iteraction with the map
+   map.map[layer][y][x] = 0; // Sets the layer to 0 to prevent double finds in the iteraction with the map
 }
 // Draw Objects will have their own drawing functions and they will be mostly animated
 void DrawMap(AppState& appState)
@@ -459,14 +459,9 @@ bool IsFence(Map& map, int x, int y)
     case FENCE_VERTICAL_ID:
     case 0:
         return true;
-        break;
-    
     default:
         return false;
-        break;
     }
-
-    return false;
 }
 
 bool IsTileOccupied(Map& map, int x, int y, int layer)
@@ -539,18 +534,13 @@ void UpdateTile(Map& map, Entity& player, AppState& appState)
 
 void HandleChop(Map& map, Entity& player, AppState& appState)
 {
-
-    // Checks if either the tile the plyar is in or the tile in front of the player are valid
-    int tile = map.map[OBJECT_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] - TILED_OFFSET;
     Vector2Int tilePosition = {static_cast<int>(player.placementTarget.x),static_cast<int>(player.placementTarget.y)};
-    if (tile == 0)
-    {
-        tile = map.map[OBJECT_LAYER][static_cast<int>(player.tilemapIndex.y)][static_cast<int>(player.tilemapIndex.x)];
-        tilePosition = {static_cast<int>(player.tilemapIndex.x),static_cast<int>(player.tilemapIndex.y)};
-    }
-
-    if (tile == 0) return;
     MapObject* target = GetMapObject(map,tilePosition.x,tilePosition.y);
+    if (target == nullptr)
+    {
+        tilePosition = {static_cast<int>(player.tilemapIndex.x),static_cast<int>(player.tilemapIndex.y)};
+        target = GetMapObject(map,tilePosition.x,tilePosition.y);
+    }
     if (target == nullptr) return;
     if (target->state == MAP_OBJECT_STATE_DESTROYED) return;
     if (target->Hp <= 0) 
