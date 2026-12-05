@@ -51,6 +51,12 @@ struct InventorySlot
     SDL_FRect dest;
 };
 
+struct ItemToRemove
+{
+    Item* item;
+    int count;
+};
+
 struct Inventory
 {
     std::array<InventorySlot,25> inventorySlots = {};
@@ -67,9 +73,8 @@ struct Inventory
     InventorySlot *srcSlot = nullptr;
     InventorySlot *destSlot = nullptr;
     int currentSlot = 0;
-    Item *itemToRemove = nullptr; // This pointer is necessary to keep track of the item that needs to be deleted as it will be handled in the app event function to prevent multiple deletes as it only runs once per event
+    std::array<ItemToRemove,5> itemsToRemove = {}; // This pointer is necessary to keep track of the item that needs to be deleted as it will be handled in the app event function to prevent multiple deletes as it only runs once per event
     Item *itemToAdd = nullptr;
-    int countToRemove = 0;
     int countToAdd = 0;
 };
 
@@ -85,6 +90,7 @@ void RenderItemSlots(AppState& appState, Inventory& inventory);
 void RenderInventoryWindow(AppState& appState, Inventory& inventory);
 void ProcessInventory(AppState& appState, Inventory& inventory, SDL_Event& event);
 void HandleInventorySelection(Inventory& inventory, InventorySlot& slot, SDL_Renderer& renderer);
+void RemoveItemsFromInventoryHandler(Inventory& inventory, SDL_Renderer& renderer);
 void RenderInventoryItems(AppState& appState, SDL_FRect& drawRectangle, Item* item, InventorySlot& itemSlot);
 void UpdateItemSelector(Inventory& inventory);
 void AddItemToInventoryHandler(Item *item, int count, Inventory& inventory, AppState& appState);
@@ -96,3 +102,4 @@ void SetInventoryItemsNone(Inventory& inventory);
 InventorySlot* GetInventorySlot(Inventory& inventory, Item* item);
 Item* CheckEnoughItems(Inventory& inventory, Item& item, int count);
 InventorySlot* GetFreeInventorySlot(Inventory& inventory);
+ItemToRemove* GetItemToRemoveSlot(Inventory& inventory);

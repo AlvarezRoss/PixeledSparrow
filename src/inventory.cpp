@@ -225,7 +225,15 @@ InventorySlot* GetInventorySlot(Inventory& inventory, Item* item)
     }
     return nullptr;
 }
-
+void RemoveItemsFromInventoryHandler(Inventory& inventory, SDL_Renderer& renderer)
+{
+    for (int i = 0; inventory.itemsToRemove[i].item != nullptr; i++)
+    {
+        RemoveItemFromInventory(inventory.itemsToRemove[i].item,inventory.itemsToRemove[i].count,inventory,renderer);
+        inventory.itemsToRemove[i].item = nullptr;
+        inventory.itemsToRemove[i].count = 0;
+    }
+}
 void RemoveItemFromInventory(Item* item, int quantity, Inventory& inventory, SDL_Renderer& renderer)
 {
     InventorySlot* slot = GetInventorySlot(inventory,item); // function alreadty checks for nullptr
@@ -267,5 +275,18 @@ InventorySlot* GetFreeInventorySlot(Inventory& inventory)
         if(inventory.itemSelectorSlots[i].item == nullptr) return &inventory.itemSelectorSlots[i];
     }
     
+    return nullptr;
+}
+
+ItemToRemove* GetItemToRemoveSlot(Inventory& inventory)
+{
+    int size = inventory.itemsToRemove.size();
+
+    for (int i = 0; i < size; i++)
+    {
+        if (inventory.itemsToRemove[i].item != nullptr) continue;
+        return &inventory.itemsToRemove[i];
+    }
+
     return nullptr;
 }
