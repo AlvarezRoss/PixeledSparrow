@@ -244,8 +244,10 @@ void PlaceItem (Map& map, Entity& player, Inventory& inventory)
     
     if (result == 0)
     {
-        inventory.itemToRemove = inventory.itemInUse;
-        inventory.countToRemove = 1;
+        ItemToRemove* slot = GetItemToRemoveSlot(inventory);
+        if (slot == nullptr) return;
+        slot->item = inventory.itemInUse;
+        slot->count = 1;
     }
 }
 
