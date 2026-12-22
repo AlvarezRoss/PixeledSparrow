@@ -1,6 +1,6 @@
 
 #pragma once
-#define GAME_RECEPIES 2
+#define GAME_RECEPIES 4
 #define ARROW_TILE_INDEX 2983
 
 

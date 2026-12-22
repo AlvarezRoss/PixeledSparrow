@@ -29,8 +29,37 @@ void InitCraftingRecepies(AppState& appState)
     appState.craftingRecepies[1].targetSlotTexturePosition = FIRST_ITEM_SLOT_POSITION;
     UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
                 appState.craftingRecepies[1].source[0].slot,*appState.craftingRecepies[1].source[0].slot.item,appState.craftingRecepies[1].source[0].count);
-        UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
+    UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
                 appState.craftingRecepies[1].source[1].slot,*appState.craftingRecepies[1].source[1].slot.item,appState.craftingRecepies[1].source[1].count);
+
+
+    appState.craftingRecepies[2].target.slot.item = &appState.gameItems[ITEM_HOE];
+    appState.craftingRecepies[2].target.count = 1;
+    appState.craftingRecepies[2].source[0].slot.item = &appState.gameItems[ITEM_WOOD];
+    appState.craftingRecepies[2].source[0].count = 2;
+    appState.craftingRecepies[2].source[1].slot.item = &appState.gameItems[ITEM_STONE];
+    appState.craftingRecepies[2].source[1].count = 1;
+    appState.craftingRecepies[2].targetSlotTexture = appState.graphics->inventorySlot;
+    appState.craftingRecepies[2].targetSlotTexturePosition = FIRST_ITEM_SLOT_POSITION;
+    UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
+                appState.craftingRecepies[2].source[0].slot,*appState.craftingRecepies[2].source[0].slot.item,appState.craftingRecepies[2].source[0].count);
+    UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
+                appState.craftingRecepies[2].source[1].slot,*appState.craftingRecepies[2].source[1].slot.item,appState.craftingRecepies[2].source[1].count);
+
+    
+
+    appState.craftingRecepies[3].target.slot.item = &appState.gameItems[ITEM_WATERCAN];
+    appState.craftingRecepies[3].target.count = 1;
+    appState.craftingRecepies[3].source[0].slot.item = &appState.gameItems[ITEM_WOOD];
+    appState.craftingRecepies[3].source[0].count = 1;
+    appState.craftingRecepies[3].source[1].slot.item = &appState.gameItems[ITEM_STONE];
+    appState.craftingRecepies[3].source[1].count = 3;
+    appState.craftingRecepies[3].targetSlotTexture = appState.graphics->inventorySlot;
+    appState.craftingRecepies[3].targetSlotTexturePosition = FIRST_ITEM_SLOT_POSITION;
+    UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
+                appState.craftingRecepies[3].source[0].slot,*appState.craftingRecepies[3].source[0].slot.item,appState.craftingRecepies[3].source[0].count);
+    UpdateItemSlotText(*appState.renderer,*appState.graphics->textFont,
+                appState.craftingRecepies[3].source[1].slot,*appState.craftingRecepies[3].source[1].slot.item,appState.craftingRecepies[3].source[1].count);
 }
 
 void RenderCraftingMenu(AppState& appState)
@@ -96,7 +125,7 @@ void CraftingHandler(AppState& appState, SDL_Event& event)
 // The arrow we have for now is far too small, we can leave the function as it is and then just substitute the texture
 void DrawArrow(AppState& appState, int x, int y, Vector2& initialPosition)
 {
-    Vector2 tile = GetTileMapPosition(appState,ARROW_TILE_INDEX);
+    Vector2 tile = GetTileMapPosition(*appState.map,ARROW_TILE_INDEX);
     const float tileSize = 16.0f; 
     SDL_FRect src = {
         tile.x,
@@ -120,21 +149,10 @@ void DrawArrow(AppState& appState, int x, int y, Vector2& initialPosition)
         SDL_Log("Could not render arrow sprite: %s",SDL_GetError());
     }
 }
-/*
-    The crafting system was made with one item in mind as the source and target.
-    Since we now need two or more items as the source and the deletion can only happen from
-    AppEvent we need to rework how we keep track of the items we need to remove
 
-    Possibly and array or vector of pointers
-
-    Could be worth it to keep the deletion from the crafting system and item placing as two separete systems
-    even if it involves some replicated logic
-
-    Could also make a common pool of items that are deleted on button release event from AppEvent
-*/
 void HandleCraftingCost(Inventory& inventory, CraftingRecepy& recepy, SDL_Renderer& renderer,AppState& appState)
 {
-    for (int i = 0; i < GAME_RECEPIES; i++)
+    for (int i = 0; i < 2; i++)
     {
         if (recepy.source[i].slot.item == nullptr) continue;
         Item* item = CheckEnoughItems(inventory,*recepy.source[i].slot.item,recepy.source[i].count);
