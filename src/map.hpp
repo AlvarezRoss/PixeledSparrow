@@ -7,7 +7,8 @@
 #include <iostream>
 #include "helper.hpp"
 
-#define MAP_LAYERS 5
+#define MAP_LAYERS 6
+#define DRAW_LAYERS 4 // This defines the number of layers that will get actually drawn, the rest hold just data objects,collision data...
 #define MAP_WIDTH 100
 #define MAP_HEIGHT 100
 #define TILE_MAP_WIDTH 1024
@@ -24,8 +25,10 @@
 #define WATER_LAYER 1
 #define BUILDING_LAYER 2
 #define DECORATION_LAYER 3
-#define OBJECT_LAYER 4  
+#define OBJECT_LAYER 4
+#define COLLISION_LAYER 5
 
+#define COLLISION_TILE_ID 76
 
 #define WATER_FIRST_FRAME 542
 #define WATER_SECOND_FRAME 543
@@ -42,6 +45,9 @@
 #define BIG_TREE_BASE_TILE_LEFT 563
 #define BIG_TREE_BASE_TILE_RIGHT 564
 #define TREE_HEIGHT 2
+
+#define STONE_MID_BASE_TILE 1909
+#define STONE_MID_SIZE 2
 
 #define TREE_ANIMATION_FRAMES 4
 
@@ -66,7 +72,8 @@ enum MAP_OBJECT_TYPE
 
 struct MapObjectAnimationData
 {
-    size_t frameWidth = 0.0f;
+    float frameWidth = 0.0f;
+    float frameHeight = 0.0f;
     int frameCount = 0;
     int frameNumber = 0;
     int currentFrame = 0;
@@ -78,6 +85,7 @@ struct MapObject
     MAP_OBJECT_TYPE type = MAP_OBJECT_NONE;
     Vector2 originIndex = {0.0f,0.0f}; // Index in the ObjectLayer -- Set the map layer to 0 after loading
     Vector2 mapIndex = {0.0f,0.0f}; // Index of the base tile
+    Vector2 textureOrigin = {0.0f,0.0f}; // Only really needed for static objects to set the tile index inside the map texture
     SDL_Texture* texture = nullptr;
     MapObjectAnimationData animationData;
     MAP_OBJECT_STATE state = MAP_OBJECT_STATE_STATIC;
@@ -127,4 +135,4 @@ void DrawMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera);
 void AnimateMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera);
 void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera);
 MapObject* GetMapObject(Map& map, int x, int y);
-Vector2 GetTileMapPosition(AppState& appState, int tileIndex);
+Vector2 GetTileMapPosition(Map& map, int tileIndex);

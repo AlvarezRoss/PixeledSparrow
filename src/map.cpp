@@ -106,6 +106,7 @@ void SetMapObject(Map& map, int x, int y, int layer, Graphics& graphics)
         map.mapObjects[map.objectArrayCount].texture = graphics.smallTreeTexture;
         map.mapObjects[map.objectArrayCount].animationData.frameNumber = TREE_ANIMATION_FRAMES;
         map.mapObjects[map.objectArrayCount].animationData.frameWidth = map.mapObjects[map.objectArrayCount].texture->w/map.mapObjects[map.objectArrayCount].animationData.frameNumber;
+        map.mapObjects[map.objectArrayCount].animationData.frameHeight = map.mapObjects[map.objectArrayCount].texture->h;
         map.mapObjects[map.objectArrayCount].Hp = 5;
         ++map.objectArrayCount;
         break;
@@ -116,7 +117,20 @@ void SetMapObject(Map& map, int x, int y, int layer, Graphics& graphics)
         map.mapObjects[map.objectArrayCount].texture = graphics.bigTreeTexture;
         map.mapObjects[map.objectArrayCount].animationData.frameNumber = TREE_ANIMATION_FRAMES;
         map.mapObjects[map.objectArrayCount].animationData.frameWidth = map.mapObjects[map.objectArrayCount].texture->w/map.mapObjects[map.objectArrayCount].animationData.frameNumber;
+        map.mapObjects[map.objectArrayCount].animationData.frameHeight = map.mapObjects[map.objectArrayCount].texture->h;
         map.mapObjects[map.objectArrayCount].Hp = 5;
+        ++map.objectArrayCount;
+        break;
+    case STONE_MID_BASE_TILE + TILED_OFFSET:
+        map.mapObjects[map.objectArrayCount].type = MAP_OBJECT_ROCK;
+        map.mapObjects[map.objectArrayCount].originIndex = {static_cast<float>(x),static_cast<float>(y)};
+        map.mapObjects[map.objectArrayCount].mapIndex = {static_cast<float>(x),static_cast<float>(y + STONE_MID_SIZE)};
+        map.mapObjects[map.objectArrayCount].texture = graphics.mapTexture;
+        map.mapObjects[map.objectArrayCount].animationData.frameNumber = 1;
+        map.mapObjects[map.objectArrayCount].animationData.frameWidth = TILE_SIZE * STONE_MID_SIZE;
+        map.mapObjects[map.objectArrayCount].animationData.frameHeight = TILE_SIZE * STONE_MID_SIZE;
+        map.mapObjects[map.objectArrayCount].Hp = 3;
+        map.mapObjects[map.objectArrayCount].textureOrigin = GetTileMapPosition(map,STONE_MID_BASE_TILE);
         ++map.objectArrayCount;
         break;
     default:
@@ -129,7 +143,7 @@ void SetMapObject(Map& map, int x, int y, int layer, Graphics& graphics)
 // Draw Objects will have their own drawing functions and they will be mostly animated
 void DrawMap(AppState& appState)
 {
-    for (int layer = 0; layer < MAP_LAYERS - 1; layer ++) // The -1 is to prevent the drawing of the object layer which only contains markers
+    for (int layer = 0; layer < DRAW_LAYERS; layer ++) // Uses Draw Layers to prevent drawing of data layers
     {
         for (int y = 0; y < MAP_HEIGHT; y++) 
         {
@@ -188,16 +202,16 @@ void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera)
         }
     }
 }
-
+// This function will not work with objects that are on the main map texture.... need to rethink
 void DrawMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera)
 {
-    const SDL_FRect src = {0.0f,0.0f,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.texture->h)};
+    const SDL_FRect src = {object.textureOrigin.x,object.textureOrigin.y,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.animationData.frameHeight)};
     float worldX = static_cast<float>(object.originIndex.x * TILE_SIZE);
     float worldY = static_cast<float>(object.originIndex.y * TILE_SIZE);
     float drawX;
     float drawY;
     WorldToScreen(camera,worldX,worldY,drawX,drawY);
-    const SDL_FRect dest = {drawX,drawY,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.texture->h)};
+    const SDL_FRect dest = {drawX,drawY,static_cast<float>(object.animationData.frameWidth),static_cast<float>(object.animationData.frameHeight)};
 
     if (!SDL_RenderTexture(&renderer,object.texture,&src,&dest))
     {
@@ -322,14 +336,19 @@ int PlaceStructureHandler(Item& item, Map& map, Entity& player)
     GetPlacementTarget(map,player);
     if (IsTileOccupied(map,player.placementTarget.x,player.placementTarget.y,BUILDING_LAYER)) return -1;
     map.map[BUILDING_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = item.tileSetId + TILED_OFFSET;
-    
+    int result = 0;
     switch (item.name)
     {
     case ITEM_FENCE:
-        return HandleFencePlacement(map,item,player.placementTarget.x,player.placementTarget.y);
+        result = HandleFencePlacement(map,item,player.placementTarget.x,player.placementTarget.y);
+        break;
     default:
         return -1;
     }
+    // Sets collision layer
+    if (result != 0) return -1;
+    map.map[COLLISION_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = COLLISION_TILE_ID + TILED_OFFSET;
+    return result;
 }
 
 int PlaceSeedHandler(Item& item, Map& map, Entity& player)
@@ -528,7 +547,6 @@ void UpdateTile(Map& map, Entity& player, AppState& appState)
         break;
     default:
         return;
-        break;
     }
 }
 
@@ -563,7 +581,6 @@ void MapObjectCleanUpHandler(Map& map, int layer, int x, int y, MAP_OBJECT_TYPE 
     {
     case MAP_OBJECT_TREE_SMALL:
     case MAP_OBJECT_TREE_LARGE:
-        //TreeCleanup(map,DECORATION_LAYER,x,y,objectType);
         map.map[layer][y][x] = SMALL_TREE_STUMP_TILE + TILED_OFFSET;
         break;
     default:
@@ -596,11 +613,11 @@ MapObject* GetMapObject(Map& map, int x, int y)
     return nullptr;
 }
 
-Vector2 GetTileMapPosition(AppState& appState, int tileIndex)
+Vector2 GetTileMapPosition(Map& map, int tileIndex)
 {
     Vector2 tile = {
-        static_cast<float>(tileIndex % appState.map->numberOfColumns * TILE_SIZE),
-        static_cast<float>(tileIndex / appState.map->numberOfColumns * TILE_SIZE)
+        static_cast<float>(tileIndex % map.numberOfColumns * TILE_SIZE),
+        static_cast<float>(tileIndex / map.numberOfColumns * TILE_SIZE)
     };
 
     return tile;
