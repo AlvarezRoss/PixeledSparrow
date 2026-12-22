@@ -135,6 +135,56 @@ void PlayerMovement(Entity& player, AppState& appState)
     if (player.y < 0 && player.speedY == -1) player.speedY = 0;
     if (player.x > WORLD_WIDTH && player.speedX == 1) player.speedX = 0;
     if (player.y > WORLD_HEIGHT && player.speedY == 1) player.speedY = 0;
+
+}
+
+void HandleCollisionDetection(Entity& entity, Map& map)
+{
+    // The function checks the 8 tiles around the player have a value different of 0 in the collision layer
+    // if the value of that tile is not 0 then checks if there is a collision
+    const int tileNumber = 3;
+    for (int y = -1; y < tileNumber; y++)
+    {
+        for (int x = -1; x < tileNumber; x++)
+        {
+            int tileY = entity.tilemapIndex.y + y;
+            int tileX = entity.tilemapIndex.x + x;
+            //if (tileX == entity.tilemapIndex.x && tileY == entity.tilemapIndex.y) continue;
+            if (map.map[COLLISION_LAYER][tileY][tileX] != COLLISION_TILE_ID + TILED_OFFSET) continue;
+            EntityCollision(entity,tileX,tileY);
+        }
+    }
+}
+
+void EntityCollision(Entity& entity, int tileX, int tileY)
+{
+    float tileSize = 16.0f;
+    SDL_FRect mapTileRect = {
+        static_cast<float>(tileX) * TILE_SIZE,
+        static_cast<float>(tileY) * TILE_SIZE,
+        tileSize,
+        tileSize
+    };
+    SDL_FRect collisionBox;
+     if (!SDL_GetRectIntersectionFloat(&entity.hitBox,&mapTileRect,&collisionBox)) return;
+    CollisionMovement(entity,collisionBox);
+}
+// Handles moving the entity otuside of the collision box when a collision is detected
+void CollisionMovement(Entity& entity, SDL_FRect& collisionBox)
+{
+    
+    bool lateralCollision = false;
+    if (collisionBox.h > collisionBox.w) lateralCollision = true;
+    if (lateralCollision)
+    {
+        
+        if (entity.hitBox.x < collisionBox.x) entity.x = entity.x - collisionBox.w;
+        else entity.x = entity.x + collisionBox.w;
+        return;
+    }
+
+    if (entity.hitBox.y >= collisionBox.y) entity.y = entity.y + collisionBox.h;
+    else entity.y = entity.y - collisionBox.h;
 }
 
 void UpdateEntityPosition(Entity& entity)

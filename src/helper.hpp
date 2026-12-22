@@ -214,6 +214,9 @@ void RenderEntity(Entity& entity, SDL_Renderer& renderer, float drawX, float dra
 void InitEntities(AppState& appState);
 // player is contained wihtin the entity array inside appState but for ease of use in the function it is passed as a separete parameter
 void PlayerMovement(Entity& player, AppState& appState);
+void HandleCollisionDetection(Entity& entity, Map& map);
+void EntityCollision(Entity& entity, int tileX, int tileY);
+void CollisionMovement(Entity& entity, SDL_FRect& collisionBox);
 void UpdateEntityPosition(Entity& entity);
 void UpdateEntityState(AppState& appState, Entity& entity);
 void UpdateCameraPosition(Entity& player, Camera& camera);
