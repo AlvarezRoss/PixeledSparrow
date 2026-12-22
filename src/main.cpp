@@ -83,6 +83,7 @@ SDL_AppResult SDL_AppIterate(void *appstate)
         if (state->entities[i].entityType == ENTITY_NONE) continue;
         UpdateEntityState(*state,state->entities[i]);
         SetAnimation(state->entities[i],*state);
+        HandleCollisionDetection(state->entities[i],*state->map);
         UpdateEntityPosition(state->entities[i]);
         UpdateEntityAnimation(state->entities[state->playerIndex],*state);
         
