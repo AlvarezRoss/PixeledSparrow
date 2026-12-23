@@ -118,6 +118,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         if (event->button.button == SDL_SCANCODE_I || event->button.button == SDL_SCANCODE_C) UpdateMenuState(*state,*event);
         UpdateItemSelector(state->inventory);
         break;
+    case SDL_EVENT_KEY_UP:
+        if (event->button.button == SDL_SCANCODE_SPACE) AdvanceCropTimer(*state->map);
+        break; 
     default:
         break;
     }
@@ -126,8 +129,6 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 
 void SDL_AppQuit(void *appstate, SDL_AppResult result)
 {
-    // SDL will clean itself up we don't need to do anything SDL Specific here.
-    // However we will need to free our heap memory here
     std::unique_ptr<AppState> state (static_cast<AppState*>(appstate));
     if (state->graphics->chickenTexture != nullptr) SDL_DestroyTexture(state->graphics->chickenTexture);
     if (state->graphics->cowTexture != nullptr) SDL_DestroyTexture(state->graphics->cowTexture);
