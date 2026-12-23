@@ -51,6 +51,20 @@
 
 #define TREE_ANIMATION_FRAMES 4
 
+#define CARROT_STAGE_1 819
+#define CARROT_STAGE_2 886 
+#define CARROT_STAGE_3_DOWN 1011
+#define CARROT_STAGE_3_UP 947 
+#define CARROT_STAGE_FINAL_DOWN 1139
+#define CARROT_STAGE_FINAL_UP 1075
+#define WHEET_STAGE_1 828
+#define WHEET_STAGE_2 892
+#define WHEET_STAGE_3_DOWN 1020
+#define WHEET_STAGE_3_UP 956
+#define WHEET_STAGE_FINAL_DOWN 1148
+#define WHEET_STAGE_FINAL_UP 1084
+
+
 
 enum MAP_OBJECT_STATE
 {
@@ -60,6 +74,25 @@ enum MAP_OBJECT_STATE
     MAP_OBJECT_STATE_TOTAL,
     MAP_OBJECT_STATE_NONE
 };
+
+enum CROP_TYPE
+{
+    CROP_CARROT,
+    CROP_WHEET,
+    CROP_TOTAL,
+    CROP_NONE
+};
+
+enum CROP_STAGE
+{
+    STAGE_1,
+    STAGE_2,
+    STAGE_3,
+    STAGE_FINAL,
+    STAGE_TOTAL,
+    STAGE_NONE
+};
+
 enum MAP_OBJECT_TYPE
 {
     MAP_OBJECT_TREE_SMALL,
@@ -92,10 +125,21 @@ struct MapObject
     int Hp = 0;
 };
 
+struct Crop
+{
+    Vector2Int mapIndex;
+    std::array<Vector2, 4> tiledIndexes;
+    int dayTimer;
+    int currentDays;
+    CROP_TYPE type = CROP_NONE;
+    CROP_STAGE stage = STAGE_NONE;
+};
+
 struct Map
 {
     int map[MAP_LAYERS][MAP_HEIGHT][MAP_WIDTH];
     std::array<MapObject,20> mapObjects;
+    std::array<Crop,255> plantedCropsIndex = {0};
     int objectArrayCount = 0;
     const std::string path = "assets/Tiled/PixeledSparrow.tmx";
     const std::string pngPath = "assets/spr_tileset_sunnysideworld_16px.png";
@@ -136,3 +180,9 @@ void AnimateMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera)
 void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera);
 MapObject* GetMapObject(Map& map, int x, int y);
 Vector2 GetTileMapPosition(Map& map, int tileIndex);
+void SetCropIndex(Map& map,int x, int y, CROP_TYPE crop);
+void SetCropTimer(Crop& crop);
+void AdvanceCropTimer(Map& map);
+void AdvanceCrop(Map& map, Crop& crop);
+void UpdateCropTileHandler(Map& map, Crop& crop);
+void SetCropTiledInexes(Crop& crop);

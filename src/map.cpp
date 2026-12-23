@@ -360,10 +360,12 @@ int PlaceSeedHandler(Item& item, Map& map, Entity& player)
     {
     case ITEM_CARROT_SEED:
         map.map[DECORATION_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = CARROT_STAGE_1 + TILED_OFFSET;
-        return 0;
+        SetCropIndex(map,player.placementTarget.x,player.placementTarget.y,CROP_CARROT);
+        break;
     default:
         return -1;
     }
+    return 0;
 }
 
 void ApplyTempColor(Map& map, Item& item, Entity& player)
@@ -621,4 +623,85 @@ Vector2 GetTileMapPosition(Map& map, int tileIndex)
     };
 
     return tile;
+}
+// Function use to keep track of where all the crops are since they will be updated
+void SetCropIndex(Map& map,int x, int y, CROP_TYPE crop)
+{
+    int arrLen = map.plantedCropsIndex.size();
+    for (int i = 0; i < arrLen; i++)
+    {
+        if (map.plantedCropsIndex[i].type != CROP_NONE) continue;
+        map.plantedCropsIndex[i].mapIndex.x = x;
+        map.plantedCropsIndex[i].mapIndex.y = y;
+        map.plantedCropsIndex[i].type = crop;
+        map.plantedCropsIndex[i].stage = STAGE_1;
+        SetCropTimer(map.plantedCropsIndex[i]);
+        SetCropTiledInexes(map.plantedCropsIndex[i]);
+    }
+}
+
+void SetCropTimer(Crop& crop)
+{
+    switch (crop.type)
+    {
+    case CROP_CARROT:
+        crop.dayTimer = 2;
+        crop.currentDays = 0;
+        break;
+    case CROP_WHEET:
+        crop.dayTimer = 4;
+        crop.currentDays = 0;
+        break;
+    default:
+        break;
+    }
+}
+
+void SetCropTiledInexes(Crop& crop)
+{
+    switch (crop.type)
+    {
+    case CROP_CARROT:
+        crop.tiledIndexes[0].x = CARROT_STAGE_1;
+        crop.tiledIndexes[1].x = CARROT_STAGE_2;
+        crop.tiledIndexes[2].x = CARROT_STAGE_3_DOWN;
+        crop.tiledIndexes[2].y = CARROT_STAGE_3_UP;
+        crop.tiledIndexes[3].x = CARROT_STAGE_FINAL_DOWN;
+        crop.tiledIndexes[3].y = CARROT_STAGE_FINAL_UP;
+        break;
+    case CROP_WHEET:
+        crop.tiledIndexes[0].x = WHEET_STAGE_1;
+        crop.tiledIndexes[1].x = WHEET_STAGE_2;
+        crop.tiledIndexes[2].x = WHEET_STAGE_3_DOWN;
+        crop.tiledIndexes[2].y = WHEET_STAGE_3_UP;
+        crop.tiledIndexes[3].x = WHEET_STAGE_FINAL_DOWN;
+        crop.tiledIndexes[3].y = WHEET_STAGE_FINAL_UP;
+        break;
+    default:
+        break;
+    }
+}
+
+void AdvanceCropTimer(Map& map)
+{
+    int arrLen = map.plantedCropsIndex.size();
+    for (int i = 0; i < arrLen; i++)
+    {
+        if (map.plantedCropsIndex[i].type == CROP_NONE) continue;
+        map.plantedCropsIndex[i].currentDays ++;
+        if (map.plantedCropsIndex[i].currentDays >= map.plantedCropsIndex[i].dayTimer) AdvanceCrop(map, map.plantedCropsIndex[i]);
+    }
+}
+
+void AdvanceCrop(Map& map, Crop& crop)
+{
+    if (crop.stage == STAGE_FINAL) return;
+    crop.stage = static_cast<CROP_STAGE>(static_cast<int>(crop.stage) + 1);
+    UpdateCropTileHandler(map, crop);
+}
+
+void UpdateCropTileHandler(Map& map, Crop& crop)
+{
+    map.map[DECORATION_LAYER][crop.mapIndex.y][crop.mapIndex.x] = crop.tiledIndexes[crop.stage].x + TILED_OFFSET;
+    map.map[DECORATION_LAYER][crop.mapIndex.y - 1][crop.mapIndex.x] = crop.tiledIndexes[crop.stage].y + TILED_OFFSET;
 }
