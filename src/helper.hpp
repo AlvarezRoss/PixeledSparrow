@@ -95,8 +95,8 @@ enum CHARACTER_ANIMATION_ROW
 
 struct Vector2
 {
-    float x;
-    float y;
+    float x = 0.0f;
+    float y = 0.0f;
 };
 
 struct Vector2Int
