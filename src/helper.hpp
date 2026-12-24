@@ -14,7 +14,7 @@
 
 #define MAX_ENTITIES 255
 #define SPRITE_SIZE 16
-#define GAME_ITEMS 7
+#define GAME_ITEMS 8
 #define FRAME_TO_CHARACTER_OFFSET 8
 #define CURSOR_TILE 2982
 
