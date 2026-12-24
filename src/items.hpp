@@ -17,10 +17,9 @@
 #define FENCE_LEFT 170
 #define FENCE_RIGHT 166
 #define FENCE_CENTRE 168
-
-
 #define CARROT_SEED 755
-#define CARROT_STAGE_1 819
+#define CARROT 691
+
 
 
 enum ITEM_TYPE
@@ -29,6 +28,7 @@ enum ITEM_TYPE
     TOOL,
     STRUCTURE,
     MATERIAL,
+    FOOD,
 };
 
 enum ITEM
@@ -40,6 +40,7 @@ enum ITEM
     ITEM_STONE,
     ITEM_FENCE,
     ITEM_CARROT_SEED,
+    ITEM_CARROT,
     ITEM_TOTAL,
     ITEM_NONE
 };
@@ -58,9 +59,10 @@ struct AppState;
 struct InventorySlot;
 struct Inventory;
 
-void InitItem(AppState& appState, Item& item, ITEM itemName);
+void InitItem(AppState& appState, std::string& itemXML);
 void InitGameItems(AppState& appState);
 void SetItemData(Item& item,ITEM itemName, AppState& appState);
 void RenderItemCount(InventorySlot& slot, int count, SDL_Renderer& renderer, SDL_FRect dest);
 void UpdateItemSlotText(SDL_Renderer& renderer, TTF_Font& font, InventorySlot& slot, Item& item, int count);
 Item* GetItemByName(ITEM name, AppState& appState);
+void ItemInitHandler(std::string xmlItems,AppState& appState);

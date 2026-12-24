@@ -3,53 +3,71 @@
 #include "map.hpp"
 
 
-void InitItem(AppState& appState, Item& item, ITEM itemName)
+void InitItem(AppState& appState, std::string& itemXML)
 {
-    switch (itemName)
+    if (appState.currentItemIndex >= GAME_ITEMS) return;
+    size_t closing = 0;
+    size_t open = 0;
+    int dataPoints = 3; // Number of data items in the XML we need to parse
+    for (int i = 0; i < dataPoints; i++)
     {
-    case ITEM_AXE:
-        appState.gameItems[appState.currentItemIndex].itemType = TOOL;
-        appState.gameItems[appState.currentItemIndex].tileSetId = AXE_ID;
-        break;
-    case ITEM_CARROT_SEED:
-        appState.gameItems[appState.currentItemIndex].itemType = SEED;
-        appState.gameItems[appState.currentItemIndex].tileSetId = CARROT_SEED;
-        break;
-    case ITEM_FENCE:
-        appState.gameItems[appState.currentItemIndex].itemType = STRUCTURE;
-        appState.gameItems[appState.currentItemIndex].tileSetId = FENCE_BASE_ID;
-        break;
-    case ITEM_HOE:
-        appState.gameItems[appState.currentItemIndex].itemType = TOOL;
-        appState.gameItems[appState.currentItemIndex].tileSetId = HOE_ID;
-        break;
-    case ITEM_WATERCAN:
-        appState.gameItems[appState.currentItemIndex].itemType = TOOL;
-        appState.gameItems[appState.currentItemIndex].tileSetId = WATERCAN_ID;
-        break;
-    case ITEM_STONE:
-        appState.gameItems[appState.currentItemIndex].itemType = MATERIAL;
-        appState.gameItems[appState.currentItemIndex].tileSetId = STONE_ID;
-        break;
-    case ITEM_WOOD:
-        appState.gameItems[appState.currentItemIndex].itemType = MATERIAL;
-        appState.gameItems[appState.currentItemIndex].tileSetId = WOOD_ID;
-        break;
-    default:
-        break;
+        closing = itemXML.find(">",closing);
+        closing++;
+        open = itemXML.find("<",closing);
+        
+        std::string value = itemXML.substr(closing,open-closing);
+        
+        switch (i)
+        {
+        case 0:
+            appState.gameItems[appState.currentItemIndex].name = static_cast<ITEM>(std::atoi(value.c_str()));
+            break;
+        case 1:
+            appState.gameItems[appState.currentItemIndex].itemType = static_cast<ITEM_TYPE>(std::atoi(value.c_str()));
+            break;
+        case 2:
+            appState.gameItems[appState.currentItemIndex].tileSetId = std::atoi(value.c_str());
+            break;
+        default:
+            break;
+        }
+
+        closing = itemXML.find(">",open);
+        closing++;
     }
-    appState.gameItems[appState.currentItemIndex].name = itemName;
+    
+
     appState.gameItems[appState.currentItemIndex].texture = appState.graphics->mapTexture;
     appState.currentItemIndex++;
 }
 // To be called from app init function
 void InitGameItems(AppState& appState)
 {
-    int arrayLen = appState.gameItems.size();
-    for(int i = 0; i < arrayLen; i++)
+    std::string xmlPath = "assets/items.xml"; 
+
+    std::ifstream fileStream(xmlPath);
+    if (!fileStream.is_open()) return;
+
+    std::stringstream buffer;
+    buffer << fileStream.rdbuf();
+
+    std::string xmlItems = buffer.str();
+    ItemInitHandler(xmlItems,appState);
+}
+
+void ItemInitHandler(std::string xmlItems,AppState& appState)
+{
+    size_t startPosition = 0;
+    for (int i = 0; i < GAME_ITEMS; i++)
     {
-        if (i == GAME_ITEMS) return;
-        InitItem(appState,appState.gameItems[i],static_cast<ITEM>(i));
+        size_t itemBeginPos = xmlItems.find("<item",startPosition);
+        size_t closing = xmlItems.find(">",itemBeginPos);
+        startPosition = closing + 1;
+        size_t itemEnd = xmlItems.find("</item>",startPosition);
+        //--itemEnd;
+
+        std::string itemString = xmlItems.substr(startPosition,itemEnd-startPosition);
+        InitItem(appState,itemString);
     }
 }
 // This function is used to set the data from the game items array to an item that will be added to the player's invetory
