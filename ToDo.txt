@@ -20,10 +20,10 @@
 
 Things that when done I will be satisfied with the project:
 
-- Items:
-    - Make a JSON/XML parser to allow item initialization with a loop rather than hardcoding things in a massive function.
+V Items:
+    V Make a JSON/XML parser to allow item initialization with a loop rather than hardcoding things in a massive function.
 - Crafting Recepies:
-    - Make a JSON/XML parser to allow item initialization with a loop rather than hardcoding things in a massive function.
+    - Make a JSON/XML parser to allow recepy initialization with a loop rather than hardcoding things in a massive function.
 - Map:
     - Expand current map.
     V Make Collisions.
