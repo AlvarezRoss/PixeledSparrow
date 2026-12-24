@@ -19,17 +19,23 @@
 
 
 Things that when done I will be satisfied with the project:
+
 - Items:
     - Make a JSON/XML parser to allow item initialization with a loop rather than hardcoding things in a massive function.
 - Crafting Recepies:
     - Make a JSON/XML parser to allow item initialization with a loop rather than hardcoding things in a massive function.
 - Map:
     - Expand current map.
-    - Make Collisions.
+    V Make Collisions.
     - Handle Tile Layer Drawing.
 - Farming:
-    - Crop Growth System.
+    V Crop Growth System.
     - Collecting the Crops Once Grown.
 - Resource Gathering:
     - Allow player to use a pickaxe (We can use the same animation if needed)
     - Allow the player to be able to hit any part of the object so that it registers the hit.
+
+Extra things:
+    - More NPCs.
+    - Animals.
+    - System to place buildings.
