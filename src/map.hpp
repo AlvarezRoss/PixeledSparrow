@@ -78,7 +78,7 @@ enum MAP_OBJECT_STATE
 enum CROP_TYPE
 {
     CROP_CARROT,
-    CROP_WHEET,
+    CROP_WHEAT,
     CROP_TOTAL,
     CROP_NONE
 };
@@ -128,7 +128,9 @@ struct MapObject
 struct Crop
 {
     Vector2Int mapIndex;
-    std::array<Vector2, 4> tiledIndexes;
+    std::array<int, 4> tiledIndexes;
+    SDL_FRect textureSrc;
+    SDL_FRect drawDest;
     int dayTimer;
     int currentDays;
     CROP_TYPE type = CROP_NONE;
@@ -139,7 +141,7 @@ struct Map
 {
     int map[MAP_LAYERS][MAP_HEIGHT][MAP_WIDTH];
     std::array<MapObject,20> mapObjects;
-    std::array<Crop,255> plantedCropsIndex = {0};
+    std::array<Crop,255> plantedCropsIndex;
     int objectArrayCount = 0;
     const std::string path = "assets/Tiled/PixeledSparrow.tmx";
     const std::string pngPath = "assets/spr_tileset_sunnysideworld_16px.png";
@@ -180,9 +182,12 @@ void AnimateMapObject(SDL_Renderer& renderer, MapObject& object, Camera& camera)
 void DrawMapObjectsHandler(Map& map, SDL_Renderer& renderer, Camera& camera);
 MapObject* GetMapObject(Map& map, int x, int y);
 Vector2 GetTileMapPosition(Map& map, int tileIndex);
-void SetCropIndex(Map& map,int x, int y, CROP_TYPE crop);
+int SetCropIndex(Map& map,int x, int y, CROP_TYPE crop);
 void SetCropTimer(Crop& crop);
 void AdvanceCropTimer(Map& map);
 void AdvanceCrop(Map& map, Crop& crop);
-void UpdateCropTileHandler(Map& map, Crop& crop);
 void SetCropTiledInexes(Crop& crop);
+Crop* GetCropType(Map& map, int x, int y);
+void AddCropHandler(Crop* crop, Entity& player, AppState& appState);
+void ClearCrop(Crop* crop, Map& map);
+void DrawCrops(Map& map, Graphics& graphics, Camera& camera, SDL_Renderer& renderer);

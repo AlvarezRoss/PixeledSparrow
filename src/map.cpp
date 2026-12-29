@@ -359,13 +359,13 @@ int PlaceSeedHandler(Item& item, Map& map, Entity& player)
     switch (item.name)
     {
     case ITEM_CARROT_SEED:
-        map.map[DECORATION_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = CARROT_STAGE_1 + TILED_OFFSET;
-        SetCropIndex(map,player.placementTarget.x,player.placementTarget.y,CROP_CARROT);
-        break;
+        //map.map[DECORATION_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = CARROT_STAGE_1 + TILED_OFFSET;
+        return SetCropIndex(map,player.placementTarget.x,player.placementTarget.y,CROP_CARROT);
+    case ITEM_WHEAT_SEED:
+        return SetCropIndex(map,player.placementTarget.x,player.placementTarget.y,CROP_WHEAT);
     default:
         return -1;
     }
-    return 0;
 }
 
 void ApplyTempColor(Map& map, Item& item, Entity& player)
@@ -533,11 +533,17 @@ void GetPlacementTarget(Map& map, Entity& player)
 // Function to be called form player animation end
 void UpdateTile(Map& map, Entity& player, AppState& appState)
 {
+    Crop* cropType = nullptr;
     GetPlacementTarget(map,player);
     switch (player.entityState)
     {
-    case ENTITY_STATE_FARMING:
+    case ENTITY_STATE_FARMING: // Stone cannt be turned to a farm tile -- we need to check if there is a crop already there 
         if(map.map[GROUND_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] == STONE_TILE + TILED_OFFSET) return;
+        cropType = GetCropType(map,static_cast<int>(player.placementTarget.x),static_cast<int>(player.placementTarget.y));
+        if (cropType != nullptr) {
+            AddCropHandler(cropType, player, appState);
+            return;
+        }
         map.map[GROUND_LAYER][static_cast<int>(player.placementTarget.y)][static_cast<int>(player.placementTarget.x)] = FARM_SOIL + TILED_OFFSET;
         break;
     case ENTITY_STATE_WATERING:
@@ -625,11 +631,12 @@ Vector2 GetTileMapPosition(Map& map, int tileIndex)
     return tile;
 }
 // Function use to keep track of where all the crops are since they will be updated
-void SetCropIndex(Map& map,int x, int y, CROP_TYPE crop)
+int SetCropIndex(Map& map,int x, int y, CROP_TYPE crop)
 {
     int arrLen = map.plantedCropsIndex.size();
     for (int i = 0; i < arrLen; i++)
     {
+        if (map.plantedCropsIndex[i].mapIndex.x == x && map.plantedCropsIndex[i].mapIndex.y == y) return -1;
         if (map.plantedCropsIndex[i].type != CROP_NONE) continue;
         map.plantedCropsIndex[i].mapIndex.x = x;
         map.plantedCropsIndex[i].mapIndex.y = y;
@@ -637,7 +644,9 @@ void SetCropIndex(Map& map,int x, int y, CROP_TYPE crop)
         map.plantedCropsIndex[i].stage = STAGE_1;
         SetCropTimer(map.plantedCropsIndex[i]);
         SetCropTiledInexes(map.plantedCropsIndex[i]);
+        return 0;
     }
+    return -1;
 }
 
 void SetCropTimer(Crop& crop)
@@ -648,7 +657,7 @@ void SetCropTimer(Crop& crop)
         crop.dayTimer = 2;
         crop.currentDays = 0;
         break;
-    case CROP_WHEET:
+    case CROP_WHEAT:
         crop.dayTimer = 4;
         crop.currentDays = 0;
         break;
@@ -662,20 +671,16 @@ void SetCropTiledInexes(Crop& crop)
     switch (crop.type)
     {
     case CROP_CARROT:
-        crop.tiledIndexes[0].x = CARROT_STAGE_1;
-        crop.tiledIndexes[1].x = CARROT_STAGE_2;
-        crop.tiledIndexes[2].x = CARROT_STAGE_3_DOWN;
-        crop.tiledIndexes[2].y = CARROT_STAGE_3_UP;
-        crop.tiledIndexes[3].x = CARROT_STAGE_FINAL_DOWN;
-        crop.tiledIndexes[3].y = CARROT_STAGE_FINAL_UP;
+        crop.tiledIndexes[0] = CARROT_STAGE_1;
+        crop.tiledIndexes[1] = CARROT_STAGE_2;
+        crop.tiledIndexes[2] = CARROT_STAGE_3_UP;
+        crop.tiledIndexes[3] = CARROT_STAGE_FINAL_UP;
         break;
-    case CROP_WHEET:
-        crop.tiledIndexes[0].x = WHEET_STAGE_1;
-        crop.tiledIndexes[1].x = WHEET_STAGE_2;
-        crop.tiledIndexes[2].x = WHEET_STAGE_3_DOWN;
-        crop.tiledIndexes[2].y = WHEET_STAGE_3_UP;
-        crop.tiledIndexes[3].x = WHEET_STAGE_FINAL_DOWN;
-        crop.tiledIndexes[3].y = WHEET_STAGE_FINAL_UP;
+    case CROP_WHEAT:
+        crop.tiledIndexes[0] = WHEET_STAGE_1;
+        crop.tiledIndexes[1] = WHEET_STAGE_2;
+        crop.tiledIndexes[2] = WHEET_STAGE_3_UP;
+        crop.tiledIndexes[3] = WHEET_STAGE_FINAL_UP;
         break;
     default:
         break;
@@ -697,11 +702,91 @@ void AdvanceCrop(Map& map, Crop& crop)
 {
     if (crop.stage == STAGE_FINAL) return;
     crop.stage = static_cast<CROP_STAGE>(static_cast<int>(crop.stage) + 1);
-    UpdateCropTileHandler(map, crop);
+    crop.currentDays = 0;
 }
 
-void UpdateCropTileHandler(Map& map, Crop& crop)
+Crop* GetCropType(Map& map, int x, int y)
 {
-    map.map[DECORATION_LAYER][crop.mapIndex.y][crop.mapIndex.x] = crop.tiledIndexes[crop.stage].x + TILED_OFFSET;
-    map.map[DECORATION_LAYER][crop.mapIndex.y - 1][crop.mapIndex.x] = crop.tiledIndexes[crop.stage].y + TILED_OFFSET;
+    int arrLen = map.plantedCropsIndex.size();
+
+    for (int i = 0; i < arrLen; i++)
+    {
+        if (map.plantedCropsIndex[i].type == CROP_NONE) continue;
+        if (map.plantedCropsIndex[i].mapIndex.x == x && map.plantedCropsIndex[i].mapIndex.y == y) return &map.plantedCropsIndex[i]; 
+    }
+
+    return nullptr;
+}
+
+void AddCropHandler(Crop* crop, Entity& player, AppState& appState)
+{
+    if (crop == nullptr) return;
+    Item* item = nullptr;
+    int count = 1;
+    switch (crop->type)
+    {
+    case CROP_CARROT:
+        item = GetItemByName(ITEM_CARROT,appState);
+        count = 3;
+        break;
+    default:
+        break;
+    }
+    if (item == nullptr) return;
+    AddItemToInventoryHandler(item, count,*player.inventory,appState);
+    ClearCrop(crop, *appState.map);
+}
+
+
+void ClearCrop(Crop* crop, Map& map)
+{
+    if (crop == nullptr) return;
+    std::cout<<"here";
+    crop->type = CROP_NONE;
+    crop->mapIndex.x = 0;
+    crop->mapIndex.y = 0;
+}
+
+
+void DrawCrops(Map& map, Graphics& graphics, Camera& camera, SDL_Renderer& renderer)
+{
+    int arrLen = map.plantedCropsIndex.size();
+    
+    for (int i = 0; i < arrLen; i++)
+    {
+        
+        Crop* crop = &map.plantedCropsIndex[i]; // Pointer as handler since it is handy :)
+        if (crop == nullptr || crop->type == CROP_NONE) continue;
+        int tileHeight = TILE_SIZE; 
+        float worldX = crop->mapIndex.x * TILE_SIZE;
+        float worldY = crop->mapIndex.y * TILE_SIZE;  
+        if (static_cast<int>(crop->stage) > static_cast<int>(CROP_STAGE::STAGE_2)) // Done to addjust for the latter stages of the crop that have a height of 32 pxls
+        {
+            tileHeight *= 2;
+            worldY -= TILE_SIZE;
+        } 
+
+        crop->textureSrc = {
+            static_cast<float>(crop->tiledIndexes[static_cast<int>(crop->stage)] % map.numberOfColumns * TILE_SIZE),
+            static_cast<float>(crop->tiledIndexes[static_cast<int>(crop->stage)] / map.numberOfColumns * TILE_SIZE),
+            TILE_SIZE,
+            static_cast<float>(tileHeight)
+        };
+
+        
+        float drawX;
+        float drawY;
+        WorldToScreen(camera,worldX,worldY,drawX,drawY);
+        crop->drawDest = {
+            drawX,
+            drawY,
+            TILE_SIZE,
+            static_cast<float>(tileHeight)
+        };
+        if (!SDL_RenderTexture(&renderer,graphics.mapTexture,&crop->textureSrc,&crop->drawDest))
+        {
+            SDL_Log("Error rendering crop texture: %s", SDL_GetError());
+        }
+    }
+    return;
 }
