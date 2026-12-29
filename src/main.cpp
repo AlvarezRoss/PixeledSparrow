@@ -104,6 +104,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         return SDL_APP_SUCCESS;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         state->mouseButton = event->button.button;
+        InputHandler(*state,*player,*player->inventory);
         if (player->playerMenuState == MENU_INVENTORY) ProcessInventory(*state,state->inventory,*event);
         else if (player->playerMenuState == MENU_CRAFTING) CraftingHandler(*state,*event);
         break;
@@ -160,6 +161,7 @@ void Render(AppState& appState)
     DrawMap(appState);
     RenderItemSelector(appState);
     RenderItemSlots(appState,appState.inventory);
+    DrawCrops(*appState.map,*appState.graphics,appState.camera,*appState.renderer);
     if (appState.inventory.itemInUse != nullptr && appState.inventory.itemInUse->itemType == STRUCTURE) RenderItemInMap(appState,appState.entities[appState.playerIndex],*appState.inventory.itemInUse);
     if (player->playerMenuState == MENU_INVENTORY) RenderInventoryWindow(appState,appState.inventory);
     if (player->playerMenuState == MENU_CRAFTING) RenderCraftingMenu(appState);
