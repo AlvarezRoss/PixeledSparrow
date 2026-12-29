@@ -230,7 +230,7 @@ void WorldToScreen(Camera& camera, float entityWorldX, float entityWorldY, float
     drawX = entityWorldX - camera.Position.x;
     drawY = entityWorldY - camera.Position.y;
 }
-
+// Moved the input handler call from this function to the app event function in main to prevent double inputs
 void HandlePlayerState(AppState& appState, Entity& player)
 {   
     if (player.speedX != 0 || player.speedY != 0)
@@ -241,10 +241,6 @@ void HandlePlayerState(AppState& appState, Entity& player)
     if (appState.mouseButton != SDL_BUTTON_LMASK)
     {
         player.entityState = ENTITY_STATE_IDLE;
-    }
-    else
-    {
-        InputHandler(appState,player,appState.inventory);
     }
 }
 
