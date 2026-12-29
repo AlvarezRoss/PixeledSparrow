@@ -162,9 +162,12 @@ void UpdateItemSelector(Inventory& inventory)
 
 void AddInitialItems(AppState& appState)
 {
+    
     for (int i = 0; i < GAME_ITEMS ; i++)
     {
-        AddItemToInventoryHandler(&appState.gameItems[i],1,appState.inventory,appState);
+        int count = 1;
+        if (appState.gameItems[i].itemType == ITEM_TYPE::SEED || appState.gameItems[i].itemType == ITEM_TYPE::STRUCTURE) count = 30;
+        AddItemToInventoryHandler(&appState.gameItems[i],count,appState.inventory,appState);
     }
 }
 void AddItemToInventoryHandler(Item *item, int count, Inventory& inventory,AppState& appState)
